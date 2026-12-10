@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cary Academy Campus Digital Signage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ca-navy: #004e7d;
+      --ca-navy-deep: #002a45;
+      --ca-blue: #468ac9;
+      --ca-gold: #ffce02;
+      --ca-gold-soft: #ffe169;
+      --ca-grey: #433e43;
+      --panel-bg: rgba(8, 24, 42, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.16);
+      --text-main: #ffffff;
+      --text-muted: #c7d9eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #071322;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    /* Responsive 1920x1080 Kiosk Stage */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #06101c;
+    }
+
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: center center;
+      overflow: hidden;
+      background: linear-gradient(180deg, #162e4d 0%, #24456b 55%, #2b384e 100%);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Ambient Cozy Cabin Background SVG Layer */
+    #scene-layer {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #snow-canvas {
+      position: absolute;
+      left: 530px;
+      top: 135px;
+      width: 820px;
+      height: 550px;
+      z-index: 2;
+      pointer-events: none;
+      border-radius: 8px;
+    }
+
+    /* Pronounced Anchored Fireplace Flicker */
+    .flame-outer {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: flickerOuter 1.35s ease-in-out infinite alternate;
+    }
+
+    .flame-mid {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: flickerMid 1.05s ease-in-out infinite alternate;
+    }
+
+    .flame-core {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: flickerCore 0.85s ease-in-out infinite alternate;
+    }
+
+    .hearth-glow {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: hearthPulse 1.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes flickerOuter {
+      0%   { transform: scaleY(0.91) scaleX(1.03); opacity: 0.74; }
+      30%  { transform: scaleY(1.06) scaleX(0.97); opacity: 0.96; }
+      65%  { transform: scaleY(0.94) scaleX(1.02); opacity: 0.68; }
+      100% { transform: scaleY(1.08) scaleX(0.96); opacity: 1.00; }
+    }
+
+    @keyframes flickerMid {
+      0%   { transform: scaleY(1.05) scaleX(0.96); opacity: 0.95; }
+      35%  { transform: scaleY(0.89) scaleX(1.04); opacity: 0.62; }
+      70%  { transform: scaleY(1.07) scaleX(0.98); opacity: 0.98; }
+      100% { transform: scaleY(0.93) scaleX(1.02); opacity: 0.76; }
+    }
+
+    @keyframes flickerCore {
+      0%   { transform: scaleY(0.92) scaleX(1.03); opacity: 0.80; }
+      50%  { transform: scaleY(1.08) scaleX(0.95); opacity: 1.00; }
+      100% { transform: scaleY(0.95) scaleX(1.02); opacity: 0.72; }
+    }
+
+    @keyframes hearthPulse {
+      0%   { opacity: 0.34; transform: scale(0.96); }
+      45%  { opacity: 0.62; transform: scale(1.04); }
+      75%  { opacity: 0.40; transform: scale(0.98); }
+      100% { opacity: 0.68; transform: scale(1.05); }
+    }
+
+    .string-light {
+      animation: twinkleLight 2.8s ease-in-out infinite alternate;
+    }
+    .string-light:nth-child(odd) {
+      animation-delay: 1.2s;
+    }
+    @keyframes twinkleLight {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+
+    /* Foreground HUD Grid */
+    #hud {
+      position: relative;
+      z-index: 10;
+      width: 1920px;
+      height: 1080px;
+      display: grid;
+      grid-template-columns: 510px 1fr 560px;
+      padding: 48px 54px;
+      gap: 36px;
+    }
+
+    /* Left Column: Time, Date, Rotation Day */
+    .left-zone {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-top: 12px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0, 42, 69, 0.85);
+      border: 1px solid rgba(255, 206, 2, 0.45);
+      border-radius: 999px;
+      padding: 10px 22px;
+      width: fit-content;
+      margin-bottom: 26px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ca-gold);
+      box-shadow: 0 0 12px var(--ca-gold);
+    }
+
+    .brand-pill span {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .clock-card {
+      background: rgba(8, 24, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 28px;
+      padding: 32px 36px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .time-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      line-height: 1;
+    }
+
+    #clock-time {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 124px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      text-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    #clock-ampm {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 44px;
+      font-weight: 600;
+      color: var(--ca-gold);
+      text-transform: lowercase;
+    }
+
+    #date-full {
+      margin-top: 14px;
+      font-size: 28px;
+      font-weight: 700;
+      color: #d8e8f8;
+      letter-spacing: 0.01em;
+    }
+
+    #day-of-week {
+      margin-top: 24px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 62px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+
+    .rotation-badge {
+      margin-top: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ca-gold);
+      color: var(--ca-navy-deep);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 52px;
+      font-weight: 700;
+      padding: 14px 36px;
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(255, 206, 2, 0.35);
+      min-width: 240px;
+    }
+
+    /* Right Column: MS/US Schedules, Break Countdown, Announcements */
+    .right-zone {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .schedules-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .schedule-card {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-left: 8px solid var(--ca-blue);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .schedule-card.us-card {
+      border-left-color: var(--ca-gold);
+    }
+
+    .schedule-card.featured {
+      padding: 32px 32px;
+    }
+
+    .schedule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .division-label {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9dc6ec;
+    }
+
+    .us-card .division-label {
+      color: var(--ca-gold-soft);
+    }
+
+    .schedule-type-tag {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e4f0fb;
+    }
+
+    .block-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .block-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .schedule-card.featured .block-title {
+      font-size: 52px;
+    }
+
+    .time-left {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ca-gold);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ca-blue), #78b9f5);
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    .us-card .progress-fill {
+      background: linear-gradient(90deg, #e5b400, var(--ca-gold));
+    }
+
+    .next-block-text {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Countdown Pill Card */
+    .countdown-card {
+      background: linear-gradient(135deg, rgba(0, 78, 125, 0.9), rgba(0, 42, 69, 0.92));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 206, 2, 0.35);
+      border-radius: 24px;
+      padding: 22px 30px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    #countdown-number {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 72px;
+      font-weight: 700;
+      color: var(--ca-gold);
+      line-height: 1;
+      min-width: 96px;
+      text-align: center;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    #countdown-label {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    /* Announcements Chalkboard / Digital Board */
+    .announcements-card {
+      flex: 1;
+      background: linear-gradient(180deg, #0b2239 0%, #071728 100%);
+      border: 8px solid #8c583a;
+      border-radius: 26px;
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+
+    .announcements-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.22);
+      padding-bottom: 12px;
+    }
+
+    .announcements-header span {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ca-gold);
+    }
+
+    .announcement-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 8px;
+      transition: opacity 0.4s ease;
+    }
+
+    #announcement-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    #announcement-subtitle {
+      font-size: 24px;
+      font-weight: 600;
+      color: #c5ddf5;
+      line-height: 1.35;
+    }
+
+    .announcement-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      height: 10px;
+    }
+
+    .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transition: all 0.3s ease;
+    }
+
+    .dot-indicator.active {
+      width: 26px;
+      border-radius: 999px;
+      background: var(--ca-gold);
+    }
+
+    /* Optional Preview Control Bar (Hidden when ?kiosk=true) */
+    #preview-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 999;
+      background: rgba(5, 16, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #preview-controls.hidden {
+      display: none !important;
+    }
+
+    #preview-controls select,
+    #preview-controls input,
+    #preview-controls button {
+      background: #122c49;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #sync-status {
+      font-size: 11px;
+      color: #8fd19e;
+    }
+  </style>
+</head>
+<body>
+  <div id="preview-controls">
+    <strong>Preview:</strong>
+    <select id="view-selector">
+      <option value="both">Both (MS + US)</option>
+      <option value="us">Upper School Only (US)</option>
+      <option value="ms">Middle School Only (MS)</option>
+    </select>
+    <label>Time: <input type="time" id="sim-time-input" /></label>
+    <button id="reset-time-btn">Live Clock</button>
+    <span id="sync-status">Ready</span>
+  </div>
+
+  <div id="viewport">
+    <div id="stage">
+      <!-- Cozy Winter Cabin Scene SVG -->
+      <svg id="scene-layer" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3b261d" />
+            <stop offset="100%" stop-color="#261711" />
+          </linearGradient>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0e2542" />
+            <stop offset="65%" stop-color="#1e497a" />
+            <stop offset="100%" stop-color="#3a72ad" />
+          </linearGradient>
+          <radialGradient id="fireGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffae00" stop-opacity="0.65" />
+            <stop offset="60%" stop-color="#ff5500" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#ff5500" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Cabin Wood Planks Wall -->
+        <rect width="1920" height="860" fill="url(#wallGrad)" />
+        <g stroke="#1b100b" stroke-width="3" opacity="0.55">
+          <line x1="0" y1="120" x2="1920" y2="120" />
+          <line x1="0" y1="240" x2="1920" y2="240" />
+          <line x1="0" y1="360" x2="1920" y2="360" />
+          <line x1="0" y1="480" x2="1920" y2="480" />
+          <line x1="0" y1="600" x2="1920" y2="600" />
+          <line x1="0" y1="720" x2="1920" y2="720" />
+        </g>
+
+        <!-- Wooden Floor & Rug -->
+        <rect y="850" width="1920" height="230" fill="#4f3222" />
+        <ellipse cx="940" cy="945" rx="460" ry="78" fill="#004e7d" stroke="#ffce02" stroke-width="6" />
+        <ellipse cx="940" cy="945" rx="420" ry="60" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="12 10" opacity="0.5" />
+
+        <!-- Center Panoramic Window -->
+        <rect x="520" y="125" width="840" height="570" rx="18" fill="#18100c" />
+        <rect x="535" y="140" width="810" height="540" rx="10" fill="url(#skyGrad)" />
+
+        <!-- Moon & Snowy Mountains -->
+        <circle cx="670" cy="240" r="46" fill="#fff7d6" opacity="0.9" />
+        <polygon points="535,540 710,330 890,540" fill="#234b78" />
+        <polygon points="750,540 980,290 1210,540" fill="#2d5d91" />
+        <polygon points="1030,540 1230,350 1345,540" fill="#1f436b" />
+        <!-- Snow Hills -->
+        <path d="M535,530 Q740,490 950,535 T1345,525 L1345,680 L535,680 Z" fill="#dcebf7" />
+        <path d="M535,575 Q820,545 1080,585 T1345,570 L1345,680 L535,680 Z" fill="#ffffff" />
+
+        <!-- Pine Trees Outside Window -->
+        <g fill="#163b36">
+          <polygon points="610,560 645,440 680,560" />
+          <polygon points="618,500 645,405 672,500" />
+          <polygon points="1180,565 1225,415 1270,565" />
+          <polygon points="1190,495 1225,375 1260,495" />
+          <polygon points="1265,575 1300,455 1335,575" />
+        </g>
+
+        <!-- Window Panes & Frame -->
+        <g stroke="#5c3a28" stroke-width="16" fill="none">
+          <rect x="532" y="137" width="816" height="546" rx="10" />
+          <line x1="940" y1="137" x2="940" y2="683" />
+          <line x1="532" y1="410" x2="1348" y2="410" />
+        </g>
+        <!-- Window Sill -->
+        <rect x="505" y="680" width="870" height="26" rx="8" fill="#6b4430" />
+
+        <!-- String Lights Across Window -->
+        <path d="M540,165 Q740,215 940,165 Q1140,215 1340,165" fill="none" stroke="#222" stroke-width="3" />
+        <g fill="#ffce02">
+          <circle class="string-light" cx="590" cy="179" r="6" />
+          <circle class="string-light" cx="665" cy="189" r="6" />
+          <circle class="string-light" cx="740" cy="191" r="6" />
+          <circle class="string-light" cx="815" cy="186" r="6" />
+          <circle class="string-light" cx="890" cy="175" r="6" />
+          <circle class="string-light" cx="990" cy="177" r="6" />
+          <circle class="string-light" cx="1065" cy="188" r="6" />
+          <circle class="string-light" cx="1140" cy="191" r="6" />
+          <circle class="string-light" cx="1215" cy="186" r="6" />
+          <circle class="string-light" cx="1290" cy="175" r="6" />
+        </g>
+
+        <!-- Cozy Curtains -->
+        <path d="M495,115 L585,115 L565,725 L485,725 Z" fill="#004e7d" />
+        <path d="M1295,115 L1385,115 L1395,725 L1315,725 Z" fill="#004e7d" />
+        <rect x="475" y="105" width="930" height="16" rx="8" fill="#3a2318" />
+
+        <!-- Left Brick Fireplace -->
+        <g id="fireplace">
+          <rect x="75" y="140" width="380" height="720" fill="#6e352c" />
+          <!-- Subtle Brick Pattern -->
+          <g fill="#854237" opacity="0.7">
+            <rect x="92" y="160" width="75" height="32" rx="4" />
+            <rect x="180" y="160" width="75" height="32" rx="4" />
+            <rect x="268" y="160" width="75" height="32" rx="4" />
+            <rect x="356" y="160" width="82" height="32" rx="4" />
+            <rect x="130" y="204" width="75" height="32" rx="4" />
+            <rect x="218" y="204" width="75" height="32" rx="4" />
+            <rect x="306" y="204" width="75" height="32" rx="4" />
+          </g>
+          <!-- Mantle -->
+          <rect x="52" y="545" width="426" height="34" rx="8" fill="#593624" />
+          <!-- Hearth Base -->
+          <rect x="45" y="845" width="440" height="36" rx="8" fill="#4a464a" />
+          <!-- Firebox Opening -->
+          <path d="M125,845 L125,665 Q125,605 185,605 L345,605 Q405,605 405,665 L405,845 Z" fill="#1a1110" />
+
+          <!-- Ambient Fire Glow -->
+          <circle class="hearth-glow" cx="265" cy="755" r="190" fill="url(#fireGlowGrad)" />
+
+          <!-- Anchored Fireplace Flames -->
+          <g id="flames">
+            <path class="flame-outer" d="M180,825 Q172,745 215,700 Q235,735 245,675 Q275,715 290,685 Q325,730 348,825 Z" fill="#ff5e14" />
+            <path class="flame-mid" d="M202,825 Q198,760 232,725 Q252,755 266,705 Q292,745 326,825 Z" fill="#ffae00" />
+            <path class="flame-core" d="M225,825 Q225,778 250,750 Q268,772 280,742 Q298,775 304,825 Z" fill="#fff29c" />
+          </g>
+
+          <!-- Firewood Logs -->
+          <rect x="170" y="818" width="190" height="22" rx="11" fill="#4a2b18" />
+          <rect x="195" y="806" width="145" height="20" rx="10" transform="rotate(-8 265 816)" fill="#5e3720" />
+        </g>
+
+        <!-- Cozy Side Table, Lamp & Sleeping Dog on Rug -->
+        <g id="cozy-props">
+          <!-- Small Side Table -->
+          <rect x="735" y="755" width="130" height="14" rx="6" fill="#6b4430" />
+          <rect x="752" y="769" width="12" height="95" fill="#4f3222" />
+          <rect x="836" y="769" width="12" height="95" fill="#4f3222" />
+          <!-- Table Lamp -->
+          <rect x="772" y="728" width="24" height="27" rx="4" fill="#d9e4ec" />
+          <polygon points="756,728 812,728 800,688 768,688" fill="#ffce02" />
+          <!-- Potted Plant -->
+          <polygon points="1185,865 1245,865 1255,805 1175,805" fill="#b85d3b" />
+          <ellipse cx="1215" cy="770" rx="22" ry="44" fill="#2d6a4f" />
+          <ellipse cx="1192" cy="785" rx="18" ry="34" transform="rotate(-22 1192 785)" fill="#40916c" />
+          <ellipse cx="1238" cy="785" rx="18" ry="34" transform="rotate(22 1238 785)" fill="#40916c" />
+          <!-- Sleeping Golden Dog on Rug -->
+          <ellipse cx="995" cy="925" rx="68" ry="32" fill="#dfa055" />
+          <circle cx="932" cy="918" r="26" fill="#e8ae66" />
+          <ellipse cx="922" cy="924" rx="10" ry="18" fill="#c7853c" />
+          <path d="M918,914 Q926,920 934,914" stroke="#3b261d" stroke-width="3" fill="none" stroke-linecap="round" />
+        </g>
+      </svg>
+
+      <!-- Window Snowfall Canvas -->
+      <canvas id="snow-canvas" width="820" height="550"></canvas>
+
+      <!-- Foreground Information HUD -->
+      <div id="hud">
+        <!-- Left Zone: Brand, Clock, Date, Rotation Day -->
+        <div class="left-zone">
+          <div class="brand-pill">
+            <div class="brand-dot"></div>
+            <span>Cary Academy</span>
+          </div>
+
+          <div class="clock-card">
+            <div class="time-row">
+              <span id="clock-time">10:06</span>
+              <span id="clock-ampm">am</span>
+            </div>
+            <div id="date-full">December 10, 2026</div>
+            <div id="day-of-week">Thursday</div>
+            <div class="rotation-badge" id="rotation-badge">A Day</div>
+          </div>
+        </div>
+
+        <!-- Center Spacer to Showcase Window & Fireplace -->
+        <div></div>
+
+        <!-- Right Zone: MS & US Schedules, Break Countdown, Announcements -->
+        <div class="right-zone">
+          <div class="schedules-stack" id="schedules-container">
+            <!-- Middle School Card -->
+            <div class="schedule-card ms-card" id="card-ms">
+              <div class="schedule-header">
+                <span class="division-label">Middle School</span>
+                <span class="schedule-type-tag" id="ms-sched-type">A Day</span>
+              </div>
+              <div class="block-main-row">
+                <span class="block-title" id="ms-block-name">B Block</span>
+                <span class="time-left" id="ms-time-left">34 min left</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="ms-progress"></div>
+              </div>
+              <div class="next-block-text" id="ms-next-text">Next: Lunch / Community at 10:45 AM</div>
+            </div>
+
+            <!-- Upper School Card -->
+            <div class="schedule-card us-card" id="card-us">
+              <div class="schedule-header">
+                <span class="division-label">Upper School</span>
+                <span class="schedule-type-tag" id="us-sched-type">A Day</span>
+              </div>
+              <div class="block-main-row">
+                <span class="block-title" id="us-block-name">B Block</span>
+                <span class="time-left" id="us-time-left">49 min left</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="us-progress"></div>
+              </div>
+              <div class="next-block-text" id="us-next-text">Next: Lunch / Community at 10:55 AM</div>
+            </div>
+          </div>
+
+          <!-- Total Calendar Days Break Countdown -->
+          <div class="countdown-card">
+            <div id="countdown-number">9</div>
+            <div id="countdown-label">days until winter break</div>
+          </div>
+
+          <!-- Rotating Announcements Board -->
+          <div class="announcements-card">
+            <div class="announcements-header">
+              <span>Announcements</span>
+            </div>
+            <div class="announcement-body" id="announcement-body">
+              <div id="announcement-title">Winter Break Ahead</div>
+              <div id="announcement-subtitle">Have a wonderful and restful break, Chargers!</div>
+            </div>
+            <div class="announcement-dots" id="announcement-dots"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CARY ACADEMY CAMPUS DIGITAL SIGNAGE CONFIGURATION
+     * Paste your deployed Google Apps Script Web App URL into `dataFeedUrl`
+     * =========================================================================
+     */
+    const SIGNAGE_CONFIG = {
+      dataFeedUrl: "", // <-- PASTE GOOGLE APPS SCRIPT WEB APP URL HERE
+      refreshIntervalMs: 5 * 60 * 1000, // Sync Google Sheet every 5 minutes
+      announcementRotateMs: 10 * 1000,  // Rotate announcements every 10 seconds
+      cacheKey: "ca_signage_data_v1"
+    };
+
+    // Built-in Fallback Data (Used offline or before Google Sheet URL is added)
+    let signageData = {
+      schedules: {
+        "A Day": {
+          MS: [
+            { name: "Advisory", start: "08:15", end: "08:30" },
+            { name: "A Block", start: "08:35", end: "09:35" },
+            { name: "B Block", start: "09:40", end: "10:40" },
+            { name: "Lunch / Community", start: "10:45", end: "11:35" },
+            { name: "C Block", start: "11:40", end: "12:40" },
+            { name: "D Block", start: "12:45", end: "13:45" },
+            { name: "Flex / Clubs", start: "13:50", end: "14:40" }
+          ],
+          US: [
+            { name: "A Block", start: "08:15", end: "09:30" },
+            { name: "B Block", start: "09:40", end: "10:55" },
+            { name: "Lunch / Community", start: "10:55", end: "11:45" },
+            { name: "C Block", start: "11:45", end: "13:00" },
+            { name: "D Block", start: "13:10", end: "14:25" }
+          ]
+        },
+        "B Day": {
+          MS: [
+            { name: "Advisory", start: "08:15", end: "08:30" },
+            { name: "E Block", start: "08:35", end: "09:45" },
+            { name: "F Block", start: "09:50", end: "11:00" },
+            { name: "Lunch / Community", start: "11:05", end: "11:55" },
+            { name: "G Block", start: "12:00", end: "13:10" },
+            { name: "Exploratory", start: "13:15", end: "14:40" }
+          ],
+          US: [
+            { name: "E Block", start: "08:15", end: "09:30" },
+            { name: "F Block", start: "09:40", end: "10:55" },
+            { name: "Lunch / Community", start: "10:55", end: "11:45" },
+            { name: "G Block", start: "11:45", end: "13:00" },
+            { name: "Office Hours / Clubs", start: "13:10", end: "14:25" }
+          ]
+        },
+        "C Day": {
+          MS: [
+            { name: "A Block", start: "08:15", end: "09:00" },
+            { name: "B Block", start: "09:05", end: "09:50" },
+            { name: "C Block", start: "09:55", end: "10:40" },
+            { name: "D Block", start: "10:45", end: "11:30" },
+            { name: "Lunch", start: "11:30", end: "12:15" },
+            { name: "E Block", start: "12:15", end: "13:00" },
+            { name: "F Block", start: "13:05", end: "13:50" },
+            { name: "G Block", start: "13:55", end: "14:40" }
+          ],
+          US: [
+            { name: "A Block", start: "08:15", end: "09:00" },
+            { name: "B Block", start: "09:05", end: "09:50" },
+            { name: "C Block", start: "09:55", end: "10:40" },
+            { name: "D Block", start: "10:45", end: "11:30" },
+            { name: "Lunch", start: "11:30", end: "12:15" },
+            { name: "E Block", start: "12:15", end: "13:00" },
+            { name: "F Block", start: "13:05", end: "13:50" },
+            { name: "G Block", start: "13:55", end: "14:40" }
+          ]
+        },
+        "X Day": {
+          MS: [
+            { name: "Experiential Learning", start: "08:15", end: "14:40" }
+          ],
+          US: [
+            { name: "Experiential Learning", start: "08:15", end: "14:40" }
+          ]
+        }
+      },
+      calendar: [
+        { date: "2026-12-10", rotation: "A Day", msSchedule: "A Day", usSchedule: "A Day", isSchoolDay: true },
+        { date: "2026-12-11", rotation: "B Day", msSchedule: "B Day", usSchedule: "B Day", isSchoolDay: true },
+        { date: "2026-12-14", rotation: "C Day", msSchedule: "C Day", usSchedule: "C Day", isSchoolDay: true },
+        { date: "2026-12-15", rotation: "X Day", msSchedule: "X Day", usSchedule: "X Day", isSchoolDay: true }
+      ],
+      countdowns: [
+        { label: "days until winter break", targetDate: "2026-12-19", type: "calendar_days" },
+        { label: "days until spring break", targetDate: "2027-03-13", type: "calendar_days" }
+      ],
+      announcements: [
+        {
+          title: "Winter Showcase Tonight",
+          subtitle: "7:00 PM in the Berger Hall Auditorium",
+          division: "ALL",
+          startDate: "2026-01-01",
+          endDate: "2027-12-31"
+        },
+        {
+          title: "Charge Your Laptops",
+          subtitle: "Plug in overnight before tomorrow's morning blocks",
+          division: "ALL",
+          startDate: "2026-01-01",
+          endDate: "2027-12-31"
+        }
+      ]
+    };
+
+    // URL Parameter Handling (?view=both|us|ms & ?kiosk=true)
+    const params = new URLSearchParams(window.location.search);
+    let currentView = (params.get("view") || "both").toLowerCase();
+    const isKiosk = params.get("kiosk") === "true";
+
+    let simulatedTimeStr = null;
+    let announcementIndex = 0;
+
+    // Responsive 1920x1080 Stage Scaling
+    function scaleStage() {
+      const stage = document.getElementById("stage");
+      const scaleX = window.innerWidth / 1920;
+      const scaleY = window.innerHeight / 1080;
+      const scale = Math.min(scaleX, scaleY);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener("resize", scaleStage);
+    scaleStage();
+
+    // Apply Division View Filter (Both vs US Only vs MS Only)
+    function applyViewMode(view) {
+      currentView = view;
+      const cardMs = document.getElementById("card-ms");
+      const cardUs = document.getElementById("card-us");
+
+      cardMs.classList.remove("featured");
+      cardUs.classList.remove("featured");
+
+      if (view === "us") {
+        cardMs.style.display = "none";
+        cardUs.style.display = "block";
+        cardUs.classList.add("featured");
+      } else if (view === "ms") {
+        cardUs.style.display = "none";
+        cardMs.style.display = "block";
+        cardMs.classList.add("featured");
+      } else {
+        cardMs.style.display = "block";
+        cardUs.style.display = "block";
+      }
+      renderAnnouncements();
+    }
+
+    // Time Helpers
+    function getNow() {
+      const now = new Date();
+      if (simulatedTimeStr) {
+        const [h, m] = simulatedTimeStr.split(":").map(Number);
+        now.setHours(h, m, 0, 0);
+      }
+      return now;
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatDisplayTime12(hhmm) {
+      let [h, m] = hhmm.split(":").map(Number);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${String(m).padStart(2, "0")} ${ampm}`;
+    }
+
+    // Compute Division Schedule Status
+    function evaluateDivisionSchedule(blocks, nowMinutes) {
+      if (!blocks || blocks.length === 0) {
+        return {
+          title: "No Classes",
+          timeLeft: "",
+          progress: 0,
+          nextText: "Enjoy your day!"
+        };
+      }
+
+      const firstStart = timeToMinutes(blocks[0].start);
+      const lastEnd = timeToMinutes(blocks[blocks.length - 1].end);
+
+      // Before School
+      if (nowMinutes < firstStart) {
+        const minsUntil = firstStart - nowMinutes;
+        return {
+          title: "Before School",
+          timeLeft: `${minsUntil} min`,
+          progress: 0,
+          nextText: `First up: ${blocks[0].name} at ${formatDisplayTime12(blocks[0].start)}`
+        };
+      }
+
+      // After School
+      if (nowMinutes >= lastEnd) {
+        return {
+          title: "After School",
+          timeLeft: "Dismissed",
+          progress: 100,
+          nextText: "Campus activities & athletics"
+        };
+      }
+
+      // During a Block or Passing Period
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const start = timeToMinutes(b.start);
+        const end = timeToMinutes(b.end);
+        const nextBlock = blocks[i + 1];
+
+        if (nowMinutes >= start && nowMinutes < end) {
+          const total = Math.max(1, end - start);
+          const elapsed = nowMinutes - start;
+          const remaining = end - nowMinutes;
+          const pct = Math.min(100, Math.max(0, (elapsed / total) * 100));
+
+          return {
+            title: b.name,
+            timeLeft: `${remaining} min left`,
+            progress: pct,
+            nextText: nextBlock
+              ? `Next: ${nextBlock.name} at ${formatDisplayTime12(nextBlock.start)}`
+              : `Dismissal at ${formatDisplayTime12(b.end)}`
+          };
+        }
+
+        // Passing Period between blocks[i] and blocks[i+1]
+        if (nextBlock) {
+          const nextStart = timeToMinutes(nextBlock.start);
+          if (nowMinutes >= end && nowMinutes < nextStart) {
+            const totalPass = Math.max(1, nextStart - end);
+            const elapsedPass = nowMinutes - end;
+            const remainingPass = nextStart - nowMinutes;
+            const pctPass = Math.min(100, Math.max(0, (elapsedPass / totalPass) * 100));
+
+            return {
+              title: "Passing Period",
+              timeLeft: `${remainingPass} min left`,
+              progress: pctPass,
+              nextText: `Next: ${nextBlock.name} at ${formatDisplayTime12(nextBlock.start)}`
+            };
+          }
+        }
+      }
+
+      return { title: "In Session", timeLeft: "", progress: 50, nextText: "" };
+    }
+
+    // Total Calendar Days Countdown
+    function updateCountdown(now) {
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      const upcoming = (signageData.countdowns || [])
+        .map(item => {
+          const [y, m, d] = item.targetDate.split("-").map(Number);
+          const target = new Date(y, m - 1, d);
+          const diffMs = target - todayMidnight;
+          const totalDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          return { ...item, totalDays };
+        })
+        .filter(item => item.totalDays >= 0)
+        .sort((a, b) => a.totalDays - b.totalDays)[0];
+
+      const numEl = document.getElementById("countdown-number");
+      const labelEl = document.getElementById("countdown-label");
+
+      if (!upcoming) {
+        numEl.textContent = "0";
+        labelEl.textContent = "days until next break";
+        return;
+      }
+
+      numEl.textContent = String(upcoming.totalDays);
+      labelEl.textContent = upcoming.totalDays === 1
+        ? upcoming.label.replace(/^days/i, "day")
+        : upcoming.label;
+    }
+
+    // Main Clock & Schedule Tick
+    function updateDashboard() {
+      const now = getNow();
+      const isoToday = toISODate(now);
+
+      // Clock Display
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "pm" : "am";
+      hours = hours % 12 || 12;
+
+      document.getElementById("clock-time").textContent = `${hours}:${minutes}`;
+      document.getElementById("clock-ampm").textContent = ampm;
+
+      const dateOptions = { month: "long", day: "numeric", year: "numeric" };
+      document.getElementById("date-full").textContent = now.toLocaleDateString("en-US", dateOptions);
+      document.getElementById("day-of-week").textContent = now.toLocaleDateString("en-US", { weekday: "long" });
+
+      // Look up today in Calendar
+      const calEntry = (signageData.calendar || []).find(c => c.date === isoToday);
+      const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+
+      let rotationLabel = calEntry ? calEntry.rotation : (isWeekend ? "Weekend" : "A Day");
+      let msSchedType = calEntry ? calEntry.msSchedule : (isWeekend ? "None" : "A Day");
+      let usSchedType = calEntry ? calEntry.usSchedule : (isWeekend ? "None" : "A Day");
+
+      document.getElementById("rotation-badge").textContent = rotationLabel;
+      document.getElementById("ms-sched-type").textContent = msSchedType;
+      document.getElementById("us-sched-type").textContent = usSchedType;
+
+      const nowMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+      // Update Middle School Card
+      const msBlocks = (signageData.schedules[msSchedType] && signageData.schedules[msSchedType].MS) || [];
+      const msStatus = evaluateDivisionSchedule(msBlocks, Math.floor(nowMinutes));
+      document.getElementById("ms-block-name").textContent = msStatus.title;
+      document.getElementById("ms-time-left").textContent = msStatus.timeLeft;
+      document.getElementById("ms-progress").style.width = `${msStatus.progress}%`;
+      document.getElementById("ms-next-text").textContent = msStatus.nextText;
+
+      // Update Upper School Card
+      const usBlocks = (signageData.schedules[usSchedType] && signageData.schedules[usSchedType].US) || [];
+      const usStatus = evaluateDivisionSchedule(usBlocks, Math.floor(nowMinutes));
+      document.getElementById("us-block-name").textContent = usStatus.title;
+      document.getElementById("us-time-left").textContent = usStatus.timeLeft;
+      document.getElementById("us-progress").style.width = `${usStatus.progress}%`;
+      document.getElementById("us-next-text").textContent = usStatus.nextText;
+
+      // Update Countdown
+      updateCountdown(now);
+    }
+
+    // Filter & Render Active Announcements
+    function getActiveAnnouncements() {
+      const isoToday = toISODate(getNow());
+      const active = (signageData.announcements || []).filter(item => {
+        const afterStart = !item.startDate || isoToday >= item.startDate;
+        const beforeEnd = !item.endDate || isoToday <= item.endDate;
+        const div = (item.division || "ALL").toUpperCase();
+        const matchesView =
+          div === "ALL" ||
+          currentView === "both" ||
+          (currentView === "us" && div === "US") ||
+          (currentView === "ms" && div === "MS");
+        return afterStart && beforeEnd && matchesView;
+      });
+
+      return active.length > 0
+        ? active
+        : [{ title: "Welcome to Cary Academy", subtitle: "Have a great day, Chargers!" }];
+    }
+
+    function renderAnnouncements() {
+      const list = getActiveAnnouncements();
+      if (announcementIndex >= list.length) announcementIndex = 0;
+      const current = list[announcementIndex];
+
+      const bodyEl = document.getElementById("announcement-body");
+      bodyEl.style.opacity = "0";
+
+      setTimeout(() => {
+        document.getElementById("announcement-title").textContent = current.title;
+        document.getElementById("announcement-subtitle").textContent = current.subtitle || "";
+        bodyEl.style.opacity = "1";
+      }, 200);
+
+      const dotsEl = document.getElementById("announcement-dots");
+      dotsEl.innerHTML = "";
+      if (list.length > 1) {
+        list.forEach((_, idx) => {
+          const dot = document.createElement("div");
+          dot.className = "dot-indicator" + (idx === announcementIndex ? " active" : "");
+          dotsEl.appendChild(dot);
+        });
+      }
+    }
+
+    setInterval(() => {
+      const list = getActiveAnnouncements();
+      if (list.length > 1) {
+        announcementIndex = (announcementIndex + 1) % list.length;
+        renderAnnouncements();
+      }
+    }, SIGNAGE_CONFIG.announcementRotateMs);
+
+    // Sync Live Data from Google Apps Script Endpoint
+    async function syncGoogleSheetData() {
+      const statusEl = document.getElementById("sync-status");
+
+      // Load cached data first if available
+      try {
+        const cached = localStorage.getItem(SIGNAGE_CONFIG.cacheKey);
+        if (cached) {
+          signageData = JSON.parse(cached);
+          updateDashboard();
+          renderAnnouncements();
+        }
+      } catch (e) { /* ignore storage errors */ }
+
+      if (!SIGNAGE_CONFIG.dataFeedUrl) {
+        statusEl.textContent = "Using built-in sample data (set dataFeedUrl)";
+        return;
+      }
+
+      try {
+        statusEl.textContent = "Syncing...";
+        const response = await fetch(SIGNAGE_CONFIG.dataFeedUrl, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+
+        if (payload && payload.schedules) {
+          signageData = payload;
+          localStorage.setItem(SIGNAGE_CONFIG.cacheKey, JSON.stringify(payload));
+          statusEl.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+          updateDashboard();
+          renderAnnouncements();
+        }
+      } catch (err) {
+        console.warn("Signage feed sync failed, keeping cached data:", err);
+        statusEl.textContent = "Offline (cached data active)";
+      }
+    }
+
+    // Gentle Snowfall Animation inside Window
+    function initSnow() {
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      const flakes = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.5 + Math.random() * 2.8,
+        speedY: 0.35 + Math.random() * 0.65,
+        drift: (Math.random() - 0.5) * 0.4,
+        alpha: 0.4 + Math.random() * 0.5
+      }));
+
+      function drawSnow() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.drift;
+          if (f.y > canvas.height) {
+            f.y = -5;
+            f.x = Math.random() * canvas.width;
+          }
+          if (f.x > canvas.width) f.x = 0;
+          if (f.x < 0) f.x = canvas.width;
+        }
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+    }
+
+    // Preview Bar Setup
+    const controlsEl = document.getElementById("preview-controls");
+    if (isKiosk) {
+      controlsEl.classList.add("hidden");
+    } else {
+      const viewSel = document.getElementById("view-selector");
+      viewSel.value = ["both", "us", "ms"].includes(currentView) ? currentView : "both";
+      viewSel.addEventListener("change", e => applyViewMode(e.target.value));
+
+      const timeInput = document.getElementById("sim-time-input");
+      timeInput.addEventListener("input", e => {
+        simulatedTimeStr = e.target.value || null;
+        updateDashboard();
+      });
+
+      document.getElementById("reset-time-btn").addEventListener("click", () => {
+        simulatedTimeStr = null;
+        timeInput.value = "";
+        updateDashboard();
+      });
+    }
+
+    // Initialize Application
+    applyViewMode(currentView);
+    initSnow();
+    updateDashboard();
+    renderAnnouncements();
+    syncGoogleSheetData();
+
+    setInterval(updateDashboard, 1000);
+    setInterval(syncGoogleSheetData, SIGNAGE_CONFIG.refreshIntervalMs);
+  </script>
+</body>
+</html>
